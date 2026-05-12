@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import hashlib
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -69,7 +70,8 @@ def _normalize_language(language_name: str) -> str:
 
 def _hash_to_range(value: str, low: int, high: int) -> int:
     span = high - low + 1
-    return low + (abs(hash(value)) % span)
+    digest = hashlib.sha256(value.encode("utf-8", errors="ignore")).hexdigest()
+    return low + (int(digest[:12], 16) % span)
 
 
 def _parse_result(text: str) -> int:

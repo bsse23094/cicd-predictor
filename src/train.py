@@ -1,3 +1,4 @@
+import argparse
 import json
 import sys
 from datetime import datetime, timezone
@@ -17,17 +18,42 @@ if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
 from src.generate_data import generate_builds_dataset
+from src.ingest_travis_logs import build_dataset_from_travis_logs
 from src.preprocess import preprocess_data
 
 
-def load_or_generate_data(data_dir):
+def _default_travis_logs_dir():
+    candidate = BASE_DIR.parent / "GitHub" / "travis-ci-build-log-dataset"
+    return candidate if candidate.exists() else None
+
+
+def load_or_generate_data(data_dir, data_source="auto", logs_dir=None, max_rows=10000):
     csv_path = data_dir / "builds.csv"
-    if not csv_path.exists():
-        print("builds.csv not found. Generating synthetic dataset...")
-        data_dir.mkdir(parents=True, exist_ok=True)
+
+    data_dir.mkdir(parents=True, exist_ok=True)
+
+    if data_source == "auto":
+        data_source = "travis" if logs_dir or _default_travis_logs_dir() else "synthetic"
+
+    if data_source == "travis":
+        resolved_logs_dir = Path(logs_dir) if logs_dir else _default_travis_logs_dir()
+        if resolved_logs_dir is None:
+            raise FileNotFoundError(
+                "Travis logs directory was not found. Pass --logs-dir with the travis-ci-build-log-dataset path."
+            )
+        print(f"Building dataset from Travis logs: {resolved_logs_dir}")
+        build_dataset_from_travis_logs(
+            logs_root=resolved_logs_dir,
+            output_csv=csv_path,
+            max_rows=max_rows,
+            random_state=42,
+        )
+    elif not csv_path.exists() or data_source == "synthetic":
+        print("Generating synthetic dataset...")
         df = generate_builds_dataset()
         df.to_csv(csv_path, index=False)
         print(f"Saved generated data to {csv_path}")
+
     return pd.read_csv(csv_path)
 
 
@@ -131,12 +157,39 @@ def print_comparison(all_results):
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Train the CI/CD build failure predictor.")
+    parser.add_argument(
+        "--data-source",
+        choices=["auto", "synthetic", "travis"],
+        default="auto",
+        help="Use local Travis logs when available, generated synthetic data, or a specific source.",
+    )
+    parser.add_argument(
+        "--logs-dir",
+        default=None,
+        help="Path to travis-ci-build-log-dataset when --data-source travis is used.",
+    )
+    parser.add_argument(
+        "--max-rows",
+        type=int,
+        default=10000,
+        help="Maximum number of Travis logs to parse.",
+    )
+    args = parser.parse_args()
+
     data_dir = BASE_DIR / "data"
     models_dir = BASE_DIR / "models"
     models_dir.mkdir(parents=True, exist_ok=True)
 
-    df = load_or_generate_data(data_dir)
+    df = load_or_generate_data(
+        data_dir,
+        data_source=args.data_source,
+        logs_dir=args.logs_dir,
+        max_rows=args.max_rows,
+    )
     X, y, scaler = preprocess_data(df, fit_scaler=True)
+    X.to_csv(data_dir / "features.csv", index=False)
+    y.to_csv(data_dir / "target.csv", index=False)
 
     print(f"Feature matrix shape: {X.shape}")
     print("Class distribution:")
@@ -168,6 +221,7 @@ def main():
     metrics = best_result["metrics"]
     model_meta = {
         "model_type": best_model_name,
+        "data_source": args.data_source,
         "training_date": datetime.now(timezone.utc).isoformat(),
         "f1_score": metrics["f1_score"],
         "auc_roc": metrics["auc_roc"],

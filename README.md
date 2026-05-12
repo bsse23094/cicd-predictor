@@ -4,7 +4,8 @@ A complete machine learning pipeline that predicts whether a CI/CD build will fa
 
 ## What Is Included
 
-- Synthetic Travis CI-style dataset generation with 10,000 rows.
+- Travis CI build-log ingestion from `travis-ci-build-log-dataset`.
+- Synthetic Travis CI-style dataset generation as a fallback/demo option.
 - Feature engineering for commit, branch, timing, diff size, language, and author history signals.
 - Model comparison across Logistic Regression, Random Forest, and Optuna-tuned XGBoost.
 - Saved production model artifacts in `models/`.
@@ -38,6 +39,7 @@ cicd-predictor/
     preprocess.py
     train.py
     evaluate.py
+    ingest_travis_logs.py
   static/
     index.html
   requirements.txt
@@ -52,20 +54,50 @@ Tested with Python 3.12.
 pip install -r requirements.txt
 ```
 
-## Generate Data
+## Data Sources
+
+This project supports two data sources:
+
+- Real Travis logs from `travis-ci-build-log-dataset`
+- Synthetic CI-style data from `src/generate_data.py`
+
+The committed model artifacts are trained on 10,000 parsed Travis CI logs from:
+
+```text
+C:\Users\BK\Documents\GitHub\travis-ci-build-log-dataset
+```
+
+## Generate Synthetic Data
 
 ```bash
 python src/generate_data.py
 ```
 
-This creates `data/builds.csv`.
+This creates a synthetic `data/builds.csv`.
 
-Latest generated dataset:
+Synthetic dataset profile:
 
 - Rows: 10,000
 - Passes: 6,671
 - Failures: 3,329
 - Failure rate: 33.29%
+
+## Build Dataset From Travis Logs
+
+```bash
+python src/train.py
+```
+
+`train.py` defaults to `--data-source auto`, which uses the local Travis log repository when it exists and falls back to synthetic data otherwise.
+
+This parses real `log.txt` files, writes `data/builds.csv`, trains the models, and saves final artifacts.
+
+Latest Travis-log dataset profile:
+
+- Parsed logs: 10,000
+- Passes: 7,999
+- Failures: 2,001
+- Failure rate: 20.01%
 
 ## Preprocess Data
 
@@ -103,9 +135,9 @@ Saved artifacts:
 
 | Model | Precision | Recall | F1 | AUC-ROC |
 |---|---:|---:|---:|---:|
-| LogisticRegression | 0.3863 | 0.5255 | 0.4453 | 0.5891 |
-| RandomForest | 0.4631 | 0.1036 | 0.1693 | 0.5747 |
-| XGBoost | 0.4011 | 0.5420 | 0.4610 | 0.5940 |
+| LogisticRegression | 0.3645 | 0.6050 | 0.4549 | 0.7396 |
+| RandomForest | 0.6931 | 0.1750 | 0.2794 | 0.7416 |
+| XGBoost | 0.3849 | 0.6650 | 0.4876 | 0.7728 |
 
 Best model: XGBoost.
 
@@ -113,11 +145,11 @@ Best XGBoost parameters:
 
 ```json
 {
-  "max_depth": 3,
-  "n_estimators": 351,
-  "learning_rate": 0.011328121569359008,
-  "subsample": 0.8763328603639637,
-  "colsample_bytree": 0.8137292562199006
+  "max_depth": 5,
+  "n_estimators": 189,
+  "learning_rate": 0.041651511115571596,
+  "subsample": 0.9445218281346772,
+  "colsample_bytree": 0.8651250666290946
 }
 ```
 
@@ -135,10 +167,10 @@ This creates:
 Latest top SHAP drivers:
 
 - `prior_failure_rate`
-- `branch_risk`
-- `is_late_night`
 - `files_changed`
+- `lines_deleted`
 - `hour_of_commit`
+- `author_id`
 
 ## Start API And Web UI
 
@@ -204,13 +236,11 @@ curl -X POST http://localhost:8000/predict-log \
 ## End-To-End Run
 
 ```bash
-python src/generate_data.py
-python src/preprocess.py
-python src/train.py
+python src/train.py --data-source travis --logs-dir "C:\Users\BK\Documents\GitHub\travis-ci-build-log-dataset"
 python src/evaluate.py
 uvicorn api.main:app --reload
 ```
 
 ## Notes
 
-The current dataset is synthetic and intentionally correlated with realistic CI risk factors. The model is suitable as a demo pre-build gate, not as a production decision system without validation on real CI/CD data.
+The current committed model is trained on parsed Travis CI logs. Synthetic generation is still available for reproducible demos or when the external Travis log repository is not present.
