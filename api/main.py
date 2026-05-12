@@ -68,15 +68,17 @@ def _predict_commit(commit: BuildCommit):
     X_input = X_input.reindex(columns=app_state["feature_names"], fill_value=0)
 
     model = app_state["model"]
-    prediction_value = int(model.predict(X_input)[0])
     probabilities = model.predict_proba(X_input)[0]
+    fail_probability = float(probabilities[1])
+    threshold = float(app_state.get("model_meta", {}).get("decision_threshold", 0.5))
+    prediction_value = int(fail_probability >= threshold)
     prediction = "FAIL" if prediction_value == 1 else "PASS"
-    confidence = float(probabilities[prediction_value])
+    confidence = fail_probability if prediction == "FAIL" else float(probabilities[0])
 
     if prediction == "FAIL":
-        if confidence < 0.4:
+        if fail_probability < threshold:
             risk_level = "low"
-        elif confidence < 0.7:
+        elif fail_probability < min(0.7, threshold + 0.18):
             risk_level = "medium"
         else:
             risk_level = "high"

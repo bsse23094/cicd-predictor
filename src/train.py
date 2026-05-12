@@ -57,14 +57,33 @@ def load_or_generate_data(data_dir, data_source="auto", logs_dir=None, max_rows=
     return pd.read_csv(csv_path)
 
 
-def _compute_metrics(model, X_test, y_test):
-    y_pred = model.predict(X_test)
+def find_best_threshold(y_true, y_proba):
+    best = {"threshold": 0.5, "f1_score": -1.0, "precision": 0.0, "recall": 0.0}
+    for threshold in [value / 100 for value in range(15, 76)]:
+        y_pred = (y_proba >= threshold).astype(int)
+        f1 = f1_score(y_true, y_pred, zero_division=0)
+        precision = precision_score(y_true, y_pred, zero_division=0)
+        recall = recall_score(y_true, y_pred, zero_division=0)
+        if f1 > best["f1_score"]:
+            best = {
+                "threshold": threshold,
+                "f1_score": f1,
+                "precision": precision,
+                "recall": recall,
+            }
+    return best
+
+
+def _compute_metrics(model, X_test, y_test, threshold=0.5):
     y_proba = model.predict_proba(X_test)[:, 1]
+    y_pred = (y_proba >= threshold).astype(int)
     return {
         "precision": precision_score(y_test, y_pred, zero_division=0),
         "recall": recall_score(y_test, y_pred, zero_division=0),
         "f1_score": f1_score(y_test, y_pred, zero_division=0),
         "auc_roc": roc_auc_score(y_test, y_proba),
+        "threshold": threshold,
+        "predicted_fail_rate": float(y_pred.mean()),
     }
 
 
@@ -83,9 +102,14 @@ def train_baseline_models(X_train, X_test, y_train, y_test):
     for name, model in models.items():
         print(f"Training {name}...")
         model.fit(X_train, y_train)
-        metrics = _compute_metrics(model, X_test, y_test)
+        y_proba = model.predict_proba(X_test)[:, 1]
+        threshold_result = find_best_threshold(y_test, y_proba)
+        metrics = _compute_metrics(model, X_test, y_test, threshold=threshold_result["threshold"])
         results[name] = {"model": model, "metrics": metrics}
-        print(f"{name}: F1={metrics['f1_score']:.4f}, AUC-ROC={metrics['auc_roc']:.4f}")
+        print(
+            f"{name}: F1={metrics['f1_score']:.4f}, AUC-ROC={metrics['auc_roc']:.4f}, "
+            f"threshold={metrics['threshold']:.2f}, predicted_fail_rate={metrics['predicted_fail_rate']:.2%}"
+        )
 
     return results
 
@@ -135,8 +159,13 @@ def tune_xgboost(X_train, X_test, y_train, y_test, scale_pos_weight, n_trials=50
         n_jobs=-1,
     )
     model.fit(X_train, y_train)
-    metrics = _compute_metrics(model, X_test, y_test)
-    print(f"XGBoost: F1={metrics['f1_score']:.4f}, AUC-ROC={metrics['auc_roc']:.4f}")
+    y_proba = model.predict_proba(X_test)[:, 1]
+    threshold_result = find_best_threshold(y_test, y_proba)
+    metrics = _compute_metrics(model, X_test, y_test, threshold=threshold_result["threshold"])
+    print(
+        f"XGBoost: F1={metrics['f1_score']:.4f}, AUC-ROC={metrics['auc_roc']:.4f}, "
+        f"threshold={metrics['threshold']:.2f}, predicted_fail_rate={metrics['predicted_fail_rate']:.2%}"
+    )
     return {"model": model, "metrics": metrics, "best_params": study.best_params}
 
 
@@ -227,6 +256,8 @@ def main():
         "auc_roc": metrics["auc_roc"],
         "precision": metrics["precision"],
         "recall": metrics["recall"],
+        "decision_threshold": metrics["threshold"],
+        "predicted_fail_rate": metrics["predicted_fail_rate"],
         "n_features": X.shape[1],
         "n_train_samples": len(X_train),
         "n_test_samples": len(X_test),

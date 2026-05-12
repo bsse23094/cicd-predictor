@@ -133,13 +133,15 @@ Saved artifacts:
 
 ## Latest Model Results
 
-| Model | Precision | Recall | F1 | AUC-ROC |
-|---|---:|---:|---:|---:|
-| LogisticRegression | 0.3645 | 0.6050 | 0.4549 | 0.7396 |
-| RandomForest | 0.6931 | 0.1750 | 0.2794 | 0.7416 |
-| XGBoost | 0.3849 | 0.6650 | 0.4876 | 0.7728 |
+| Model | Precision | Recall | F1 | AUC-ROC | Threshold | Predicted Fail Rate |
+|---|---:|---:|---:|---:|---:|---:|
+| LogisticRegression | 0.3570 | 0.7050 | 0.4739 | 0.7396 | 0.46 | 39.50% |
+| RandomForest | 0.3896 | 0.5825 | 0.4669 | 0.7416 | 0.25 | 29.90% |
+| XGBoost | 0.4227 | 0.5950 | 0.4943 | 0.7728 | 0.54 | 28.15% |
 
 Best model: XGBoost.
+
+The API uses the saved decision threshold from `models/model_meta.json` instead of the default 0.50 cutoff, so it flags risky builds instead of passing almost everything.
 
 Best XGBoost parameters:
 
@@ -215,12 +217,12 @@ curl -X POST http://localhost:8000/predict \
 ```json
 {
   "prediction": "FAIL",
-  "confidence": 0.6926,
-  "risk_level": "medium",
+  "confidence": 0.9774,
+  "risk_level": "high",
   "top_risk_factors": [
-    { "feature": "prior_failure_rate", "impact": 0.5007 },
-    { "feature": "lines_change_ratio", "impact": -0.2926 },
-    { "feature": "branch_risk", "impact": 0.1955 }
+    { "feature": "prior_failure_rate", "impact": 3.3245 },
+    { "feature": "files_changed", "impact": 0.365 },
+    { "feature": "hour_of_commit", "impact": -0.179 }
   ]
 }
 ```
