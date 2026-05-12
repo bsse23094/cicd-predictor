@@ -536,6 +536,7 @@ Done. Your build exited with 0.`;
       const form = document.getElementById("predict-form");
       const rate = document.getElementById("prior_failure_rate");
       const rateValue = document.getElementById("rate-value");
+      const apiBase = window.location.protocol === "file:" ? "http://127.0.0.1:8000" : "";
       let latestFeatures = null;
 
       presetLog.value = failingPreset;
@@ -585,14 +586,18 @@ Done. Your build exited with 0.`;
         await predictFromFields(readForm());
       });
 
+      function apiUrl(path) {
+        return `${apiBase}${path}`;
+      }
+
       async function checkHealth() {
         try {
-          const response = await fetch("/health");
+          const response = await fetch(apiUrl("/health"));
           const data = await response.json();
           statusPill.textContent = data.model_loaded ? "Model loaded" : "Model missing";
           statusPill.style.color = data.model_loaded ? "var(--pass)" : "var(--warn)";
         } catch {
-          statusPill.textContent = "API offline";
+          statusPill.textContent = apiBase ? "Start API on :8000" : "API offline";
           statusPill.style.color = "var(--fail)";
         }
       }
@@ -652,7 +657,7 @@ Done. Your build exited with 0.`;
         }
         setLoading();
         try {
-          const response = await fetch("/predict-log", {
+          const response = await fetch(apiUrl("/predict-log"), {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ log_text: logText }),
@@ -670,7 +675,7 @@ Done. Your build exited with 0.`;
       async function predictFromFields(payload) {
         setLoading();
         try {
-          const response = await fetch("/predict", {
+          const response = await fetch(apiUrl("/predict"), {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload),
