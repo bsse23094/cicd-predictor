@@ -24,3 +24,7 @@ class PredictionResult(BaseModel):
     confidence: float
     risk_level: str
     top_risk_factors: list[dict]
+
+
+class LogPredictionRequest(BaseModel):
+    log_text: str = Field(..., min_length=1, description="Raw CI/CD build log text")

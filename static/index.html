@@ -9,12 +9,14 @@
         color-scheme: dark;
         --bg: #0d1117;
         --panel: #161b22;
+        --panel-2: #0f141b;
         --border: #21262d;
         --text: #f0f6fc;
         --muted: #8b949e;
         --pass: #3fb950;
         --fail: #f85149;
         --accent: #58a6ff;
+        --warn: #d29922;
       }
 
       * {
@@ -30,30 +32,66 @@
       }
 
       main {
-        width: min(1120px, calc(100% - 32px));
+        width: min(1240px, calc(100% - 32px));
         margin: 0 auto;
-        padding: 36px 0;
+        padding: 34px 0;
       }
 
       header {
-        margin-bottom: 24px;
+        display: flex;
+        justify-content: space-between;
+        gap: 18px;
+        align-items: end;
+        margin-bottom: 22px;
+      }
+
+      h1,
+      h2,
+      h3,
+      p {
+        margin-top: 0;
       }
 
       h1 {
-        margin: 0;
-        font-size: clamp(2rem, 5vw, 3.5rem);
+        margin-bottom: 8px;
+        font-size: clamp(2rem, 5vw, 3.4rem);
         line-height: 1;
       }
 
-      .subtitle {
-        margin: 10px 0 0;
+      h2 {
+        font-size: 1rem;
+        margin-bottom: 14px;
+      }
+
+      h3 {
+        font-size: 0.95rem;
+        margin-bottom: 10px;
+      }
+
+      .subtitle,
+      .muted {
         color: var(--muted);
-        font-size: 1.05rem;
+      }
+
+      .subtitle {
+        margin-bottom: 0;
+        font-size: 1.02rem;
+      }
+
+      .status-pill {
+        border: 1px solid var(--border);
+        background: var(--panel);
+        color: var(--muted);
+        border-radius: 999px;
+        padding: 8px 12px;
+        white-space: nowrap;
+        font-weight: 750;
+        font-size: 0.82rem;
       }
 
       .workspace {
         display: grid;
-        grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
+        grid-template-columns: minmax(380px, 0.94fr) minmax(420px, 1.06fr);
         gap: 18px;
         align-items: start;
       }
@@ -62,38 +100,86 @@
         background: var(--panel);
         border: 1px solid var(--border);
         border-radius: 8px;
-        padding: 20px;
+        padding: 18px;
       }
 
-      .form-grid {
+      .tabs {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 14px;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin-bottom: 16px;
       }
 
-      label {
-        display: grid;
-        gap: 7px;
+      .tab {
+        min-height: 40px;
+        border: 1px solid #30363d;
+        background: var(--panel-2);
         color: var(--muted);
-        font-size: 0.88rem;
-        font-weight: 650;
+        border-radius: 6px;
+        font-weight: 800;
+        cursor: pointer;
+      }
+
+      .tab.active {
+        border-color: rgba(88, 166, 255, 0.7);
+        color: var(--text);
+        background: rgba(88, 166, 255, 0.12);
+      }
+
+      .mode {
+        display: none;
+      }
+
+      .mode.active {
+        display: block;
+      }
+
+      textarea {
+        width: 100%;
+        min-height: 300px;
+        resize: vertical;
+        border: 1px solid #30363d;
+        border-radius: 6px;
+        background: #010409;
+        color: #c9d1d9;
+        padding: 12px;
+        font: 0.86rem Consolas, "SFMono-Regular", monospace;
+        line-height: 1.45;
       }
 
       input,
       select {
         width: 100%;
-        min-height: 42px;
+        min-height: 40px;
         border: 1px solid #30363d;
         border-radius: 6px;
         background: #0d1117;
         color: var(--text);
-        padding: 0 12px;
+        padding: 0 10px;
         font: inherit;
       }
 
       input[type="range"] {
         padding: 0;
         accent-color: var(--accent);
+      }
+
+      input[type="file"] {
+        padding: 9px;
+      }
+
+      label {
+        display: grid;
+        gap: 6px;
+        color: var(--muted);
+        font-size: 0.83rem;
+        font-weight: 700;
+      }
+
+      .form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
       }
 
       .range-row {
@@ -103,17 +189,27 @@
         align-items: center;
       }
 
+      .actions {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+        margin-top: 14px;
+      }
+
       button {
-        margin-top: 18px;
-        width: 100%;
-        min-height: 50px;
+        min-height: 44px;
         border: 0;
         border-radius: 6px;
         background: var(--accent);
         color: #06111f;
-        font-weight: 800;
-        font-size: 1rem;
+        font-weight: 850;
         cursor: pointer;
+      }
+
+      button.secondary {
+        border: 1px solid #30363d;
+        background: #0d1117;
+        color: var(--text);
       }
 
       button:disabled {
@@ -121,14 +217,19 @@
         cursor: wait;
       }
 
+      .right-stack {
+        display: grid;
+        gap: 18px;
+      }
+
       #result {
-        min-height: 360px;
+        min-height: 318px;
       }
 
       .empty,
       .error {
         color: var(--muted);
-        line-height: 1.6;
+        line-height: 1.55;
       }
 
       .error {
@@ -138,11 +239,11 @@
       .badge {
         display: inline-grid;
         place-items: center;
-        min-width: 128px;
+        min-width: 124px;
         padding: 14px 18px;
         border-radius: 8px;
         font-size: 2rem;
-        font-weight: 900;
+        font-weight: 950;
       }
 
       .badge.pass {
@@ -161,11 +262,18 @@
         margin-top: 18px;
       }
 
-      .metric-row {
+      .metric-row,
+      .factor-label,
+      .feature-row {
         display: flex;
         justify-content: space-between;
+        gap: 12px;
+      }
+
+      .metric-row,
+      .factor-label {
         color: var(--muted);
-        font-weight: 700;
+        font-weight: 750;
       }
 
       .track,
@@ -183,6 +291,11 @@
         background: var(--accent);
       }
 
+      .factor-fill {
+        height: 100%;
+        background: linear-gradient(90deg, var(--fail), #ffa198);
+      }
+
       .risk {
         display: inline-block;
         margin-top: 16px;
@@ -190,28 +303,27 @@
         border-radius: 999px;
         background: #21262d;
         color: var(--text);
-        font-weight: 800;
+        font-weight: 850;
         text-transform: uppercase;
-        font-size: 0.78rem;
+        font-size: 0.76rem;
       }
 
-      .factors {
-        margin-top: 22px;
+      .factors,
+      .features {
+        margin-top: 18px;
         display: grid;
         gap: 12px;
       }
 
-      .factor-label {
-        display: flex;
-        justify-content: space-between;
-        gap: 12px;
+      .feature-row {
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 8px;
         color: var(--muted);
         font-size: 0.88rem;
       }
 
-      .factor-fill {
-        height: 100%;
-        background: linear-gradient(90deg, var(--fail), #ffa198);
+      .feature-row strong {
+        color: var(--text);
       }
 
       .spinner {
@@ -229,15 +341,35 @@
         place-items: center;
       }
 
+      .hint {
+        margin: 10px 0 0;
+        color: var(--muted);
+        font-size: 0.82rem;
+        line-height: 1.45;
+      }
+
       @keyframes spin {
         to {
           transform: rotate(360deg);
         }
       }
 
-      @media (max-width: 820px) {
-        .workspace,
-        .form-grid {
+      @media (max-width: 940px) {
+        header,
+        .workspace {
+          grid-template-columns: 1fr;
+          display: grid;
+        }
+
+        header {
+          align-items: start;
+        }
+      }
+
+      @media (max-width: 620px) {
+        .form-grid,
+        .actions,
+        .tabs {
           grid-template-columns: 1fr;
         }
       }
@@ -246,91 +378,248 @@
   <body>
     <main>
       <header>
-        <h1>CI/CD Build Failure Predictor</h1>
-        <p class="subtitle">Pre-build gate powered by XGBoost + SHAP</p>
+        <div>
+          <h1>CI/CD Build Failure Predictor</h1>
+          <p class="subtitle">Demo gate for raw build logs, commit metadata, XGBoost, and SHAP explanations</p>
+        </div>
+        <div id="api-status" class="status-pill">Checking API...</div>
       </header>
 
       <div class="workspace">
         <section class="panel">
-          <form id="predict-form">
-            <div class="form-grid">
-              <label>Author ID<input name="author_id" type="number" min="1" max="500" value="42" /></label>
-              <label>
-                Branch
-                <select name="branch">
-                  <option value="main">main</option>
-                  <option value="feature">feature</option>
-                  <option value="hotfix" selected>hotfix</option>
-                  <option value="release">release</option>
-                </select>
-              </label>
-              <label>Files Changed<input name="files_changed" type="number" min="1" value="18" /></label>
-              <label>Lines Added<input name="lines_added" type="number" min="0" value="450" /></label>
-              <label>Lines Deleted<input name="lines_deleted" type="number" min="0" value="20" /></label>
-              <label>Commit Message Length<input name="commit_msg_length" type="number" min="1" value="8" /></label>
-              <label>Hour of Commit<input name="hour_of_commit" type="number" min="0" max="23" value="3" /></label>
-              <label>
-                Day of Week
-                <select name="day_of_week">
-                  <option value="0">Monday</option>
-                  <option value="1">Tuesday</option>
-                  <option value="2">Wednesday</option>
-                  <option value="3">Thursday</option>
-                  <option value="4">Friday</option>
-                  <option value="5">Saturday</option>
-                  <option value="6" selected>Sunday</option>
-                </select>
-              </label>
-              <label>
-                Language
-                <select name="language">
-                  <option>Python</option>
-                  <option>JavaScript</option>
-                  <option selected>Java</option>
-                  <option>Go</option>
-                  <option>Ruby</option>
-                  <option>C++</option>
-                  <option>TypeScript</option>
-                </select>
-              </label>
-              <label>
-                Prior Failure Rate
-                <span class="range-row">
-                  <input id="prior_failure_rate" name="prior_failure_rate" type="range" min="0" max="1" step="0.01" value="0.65" />
-                  <strong id="rate-value">0.65</strong>
-                </span>
-              </label>
+          <div class="tabs">
+            <button class="tab active" data-mode="preset">Preset Log</button>
+            <button class="tab" data-mode="upload">Custom Log</button>
+            <button class="tab" data-mode="manual">Manual Fields</button>
+          </div>
+
+          <div id="preset-mode" class="mode active">
+            <h2>Pre-built Demo Log</h2>
+            <textarea id="preset-log" spellcheck="false"></textarea>
+            <p class="hint">This preset contains branch, timestamp, diff stats, language, author history, and failing test signals.</p>
+            <div class="actions">
+              <button id="run-preset" type="button">Run Preset Demo</button>
+              <button id="load-safe-preset" class="secondary" type="button">Load Passing Preset</button>
             </div>
-            <button id="predict-button" type="submit">Predict Build Outcome</button>
-          </form>
+          </div>
+
+          <div id="upload-mode" class="mode">
+            <h2>Upload Or Paste A Build Log</h2>
+            <label>
+              Log file
+              <input id="log-file" type="file" accept=".log,.txt,.out,text/plain" />
+            </label>
+            <textarea id="custom-log" spellcheck="false" placeholder="Paste a Travis, GitHub Actions, Jenkins, or generic CI log here..."></textarea>
+            <div class="actions">
+              <button id="run-custom" type="button">Predict From Log</button>
+              <button id="clear-custom" class="secondary" type="button">Clear Log</button>
+            </div>
+          </div>
+
+          <div id="manual-mode" class="mode">
+            <h2>Manual Commit Metadata</h2>
+            <form id="predict-form">
+              <div class="form-grid">
+                <label>Author ID<input name="author_id" type="number" min="1" max="500" value="42" /></label>
+                <label>
+                  Branch
+                  <select name="branch">
+                    <option value="main">main</option>
+                    <option value="feature">feature</option>
+                    <option value="hotfix" selected>hotfix</option>
+                    <option value="release">release</option>
+                  </select>
+                </label>
+                <label>Files Changed<input name="files_changed" type="number" min="1" value="18" /></label>
+                <label>Lines Added<input name="lines_added" type="number" min="0" value="450" /></label>
+                <label>Lines Deleted<input name="lines_deleted" type="number" min="0" value="20" /></label>
+                <label>Commit Message Length<input name="commit_msg_length" type="number" min="1" value="8" /></label>
+                <label>Hour of Commit<input name="hour_of_commit" type="number" min="0" max="23" value="3" /></label>
+                <label>
+                  Day of Week
+                  <select name="day_of_week">
+                    <option value="0">Monday</option>
+                    <option value="1">Tuesday</option>
+                    <option value="2">Wednesday</option>
+                    <option value="3">Thursday</option>
+                    <option value="4">Friday</option>
+                    <option value="5">Saturday</option>
+                    <option value="6" selected>Sunday</option>
+                  </select>
+                </label>
+                <label>
+                  Language
+                  <select name="language">
+                    <option>Python</option>
+                    <option>JavaScript</option>
+                    <option selected>Java</option>
+                    <option>Go</option>
+                    <option>Ruby</option>
+                    <option>C++</option>
+                    <option>TypeScript</option>
+                  </select>
+                </label>
+                <label>
+                  Prior Failure Rate
+                  <span class="range-row">
+                    <input id="prior_failure_rate" name="prior_failure_rate" type="range" min="0" max="1" step="0.01" value="0.65" />
+                    <strong id="rate-value">0.65</strong>
+                  </span>
+                </label>
+              </div>
+              <div class="actions">
+                <button id="predict-button" type="submit">Predict Build Outcome</button>
+                <button id="sync-log-fields" class="secondary" type="button">Use Current Log Fields</button>
+              </div>
+            </form>
+          </div>
         </section>
 
-        <section id="result" class="panel">
-          <p class="empty">Prediction results will appear here.</p>
-        </section>
+        <div class="right-stack">
+          <section id="result" class="panel">
+            <p class="empty">Run the preset demo or upload a log to see a prediction, confidence score, and SHAP risk factors.</p>
+          </section>
+          <section id="features" class="panel">
+            <h2>Extracted Features</h2>
+            <p class="empty">Parsed log features will appear here before they are sent through the trained pipeline.</p>
+          </section>
+        </div>
       </div>
     </main>
 
     <script>
-      const form = document.getElementById("predict-form");
+      const failingPreset = `Build id: 982104
+author_id: 7
+branch: hotfix/payment-timeout
+language: Java
+commit_time: 2026-05-10T03:12:00+00:00
+commit message: fix
+commit message length: 8
+files changed: 18
+lines added: 450
+lines deleted: 10
+
+$ mvn test
+[INFO] Running payment.gateway.TimeoutPolicyTest
+[WARNING] Deprecated retry policy detected
+[ERROR] Tests run: 128, Failures: 4, Errors: 2, Skipped: 0
+[ERROR] payment.gateway.TimeoutPolicyTest.shouldRollbackOnProviderTimeout
+java.lang.AssertionError: expected:<COMMITTED> but was:<ROLLED_BACK>
+[ERROR] Build failure
+Done. Your build exited with 1.`;
+
+      const passingPreset = `Build id: 982205
+author_id: 19
+branch: main
+language: Python
+commit_time: 2026-05-12T14:18:00+00:00
+commit message: improve cache key validation for build artifacts
+commit message length: 49
+files changed: 4
+lines added: 82
+lines deleted: 14
+
+$ pip install -r requirements.txt
+$ pytest
+tests/test_cache.py ................
+tests/test_api.py ..................
+====================== 42 passed in 18.4s ======================
+Done. Your build exited with 0.`;
+
+      const tabs = document.querySelectorAll(".tab");
+      const modes = document.querySelectorAll(".mode");
       const result = document.getElementById("result");
-      const button = document.getElementById("predict-button");
+      const featuresPanel = document.getElementById("features");
+      const statusPill = document.getElementById("api-status");
+      const presetLog = document.getElementById("preset-log");
+      const customLog = document.getElementById("custom-log");
+      const form = document.getElementById("predict-form");
       const rate = document.getElementById("prior_failure_rate");
       const rateValue = document.getElementById("rate-value");
+      let latestFeatures = null;
+
+      presetLog.value = failingPreset;
+
+      tabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+          tabs.forEach((item) => item.classList.remove("active"));
+          modes.forEach((item) => item.classList.remove("active"));
+          tab.classList.add("active");
+          document.getElementById(`${tab.dataset.mode}-mode`).classList.add("active");
+        });
+      });
 
       rate.addEventListener("input", () => {
         rateValue.textContent = Number(rate.value).toFixed(2);
       });
 
-      function numberValue(formData, name) {
-        return Number(formData.get(name));
+      document.getElementById("load-safe-preset").addEventListener("click", () => {
+        presetLog.value = passingPreset;
+      });
+
+      document.getElementById("log-file").addEventListener("change", async (event) => {
+        const file = event.target.files[0];
+        if (!file) return;
+        customLog.value = await file.text();
+      });
+
+      document.getElementById("clear-custom").addEventListener("click", () => {
+        customLog.value = "";
+      });
+
+      document.getElementById("run-preset").addEventListener("click", () => {
+        predictFromLog(presetLog.value);
+      });
+
+      document.getElementById("run-custom").addEventListener("click", () => {
+        predictFromLog(customLog.value);
+      });
+
+      document.getElementById("sync-log-fields").addEventListener("click", () => {
+        if (!latestFeatures) return;
+        fillForm(latestFeatures);
+      });
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        await predictFromFields(readForm());
+      });
+
+      async function checkHealth() {
+        try {
+          const response = await fetch("/health");
+          const data = await response.json();
+          statusPill.textContent = data.model_loaded ? "Model loaded" : "Model missing";
+          statusPill.style.color = data.model_loaded ? "var(--pass)" : "var(--warn)";
+        } catch {
+          statusPill.textContent = "API offline";
+          statusPill.style.color = "var(--fail)";
+        }
+      }
+
+      function setLoading() {
+        result.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+      }
+
+      function renderError(message) {
+        result.innerHTML = `<p class="error">${message}</p>`;
+      }
+
+      function renderFeatures(features) {
+        latestFeatures = features;
+        const rows = Object.entries(features)
+          .map(([key, value]) => `<div class="feature-row"><span>${key}</span><strong>${value}</strong></div>`)
+          .join("");
+        featuresPanel.innerHTML = `<h2>Extracted Features</h2><div class="features">${rows}</div>`;
       }
 
       function renderResult(data) {
-        const kind = data.prediction === "FAIL" ? "fail" : "pass";
-        const percent = Math.round(data.confidence * 100);
-        const maxImpact = Math.max(...data.top_risk_factors.map((factor) => Math.abs(factor.impact)), 0.001);
-        const factors = data.top_risk_factors
+        const prediction = data.prediction || data.prediction?.prediction;
+        const payload = data.prediction ? data : data.prediction;
+        const kind = payload.prediction === "FAIL" ? "fail" : "pass";
+        const percent = Math.round(payload.confidence * 100);
+        const maxImpact = Math.max(...payload.top_risk_factors.map((factor) => Math.abs(factor.impact)), 0.001);
+        const factors = payload.top_risk_factors
           .map((factor) => {
             const width = Math.max(4, (Math.abs(factor.impact) / maxImpact) * 100);
             return `
@@ -346,34 +635,40 @@
           .join("");
 
         result.innerHTML = `
-          <div class="badge ${kind}">${data.prediction}</div>
+          <div class="badge ${kind}">${payload.prediction}</div>
           <div class="metric">
             <div class="metric-row"><span>Confidence</span><strong>${percent}%</strong></div>
             <div class="track"><div class="fill" style="width:${percent}%"></div></div>
           </div>
-          <span class="risk">${data.risk_level} risk</span>
+          <span class="risk">${payload.risk_level} risk</span>
           <div class="factors">${factors}</div>
         `;
       }
 
-      form.addEventListener("submit", async (event) => {
-        event.preventDefault();
-        const formData = new FormData(form);
-        const payload = {
-          author_id: numberValue(formData, "author_id"),
-          files_changed: numberValue(formData, "files_changed"),
-          lines_added: numberValue(formData, "lines_added"),
-          lines_deleted: numberValue(formData, "lines_deleted"),
-          commit_msg_length: numberValue(formData, "commit_msg_length"),
-          hour_of_commit: numberValue(formData, "hour_of_commit"),
-          day_of_week: numberValue(formData, "day_of_week"),
-          branch: formData.get("branch"),
-          language: formData.get("language"),
-          prior_failure_rate: numberValue(formData, "prior_failure_rate"),
-        };
+      async function predictFromLog(logText) {
+        if (!logText.trim()) {
+          renderError("Please provide a log before running prediction.");
+          return;
+        }
+        setLoading();
+        try {
+          const response = await fetch("/predict-log", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ log_text: logText }),
+          });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.detail || "Log prediction failed");
+          renderFeatures(data.features);
+          fillForm(data.features);
+          renderResult(data.prediction);
+        } catch (error) {
+          renderError(error.message || "API is not reachable");
+        }
+      }
 
-        button.disabled = true;
-        result.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+      async function predictFromFields(payload) {
+        setLoading();
         try {
           const response = await fetch("/predict", {
             method: "POST",
@@ -381,16 +676,39 @@
             body: JSON.stringify(payload),
           });
           const data = await response.json();
-          if (!response.ok) {
-            throw new Error(data.detail || "Prediction request failed");
-          }
+          if (!response.ok) throw new Error(data.detail || "Prediction failed");
+          renderFeatures(payload);
           renderResult(data);
         } catch (error) {
-          result.innerHTML = `<p class="error">${error.message || "API is not reachable"}</p>`;
-        } finally {
-          button.disabled = false;
+          renderError(error.message || "API is not reachable");
         }
-      });
+      }
+
+      function readForm() {
+        const data = new FormData(form);
+        return {
+          author_id: Number(data.get("author_id")),
+          files_changed: Number(data.get("files_changed")),
+          lines_added: Number(data.get("lines_added")),
+          lines_deleted: Number(data.get("lines_deleted")),
+          commit_msg_length: Number(data.get("commit_msg_length")),
+          hour_of_commit: Number(data.get("hour_of_commit")),
+          day_of_week: Number(data.get("day_of_week")),
+          branch: data.get("branch"),
+          language: data.get("language"),
+          prior_failure_rate: Number(data.get("prior_failure_rate")),
+        };
+      }
+
+      function fillForm(values) {
+        Object.entries(values).forEach(([key, value]) => {
+          const field = form.elements[key];
+          if (field) field.value = value;
+        });
+        rateValue.textContent = Number(form.elements.prior_failure_rate.value).toFixed(2);
+      }
+
+      checkHealth();
     </script>
   </body>
 </html>

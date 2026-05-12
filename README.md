@@ -155,7 +155,18 @@ Useful endpoints:
 - `GET /health`
 - `GET /model-info`
 - `POST /predict`
+- `POST /predict-log`
 - `GET /docs`
+
+## Demo Frontend
+
+The web UI includes three demo paths:
+
+- Preset Log: loads a pre-built CI failure log and sends it through the log parser and model.
+- Custom Log: upload or paste a `.log` or `.txt` file, then predict from extracted metadata.
+- Manual Fields: directly edit commit metadata and run the predictor.
+
+The log demo extracts branch, language, commit time, diff size, commit message length, author ID, and rough historical risk signals before calling the same trained model pipeline.
 
 ## Sample Request
 
@@ -178,6 +189,14 @@ curl -X POST http://localhost:8000/predict \
     { "feature": "branch_risk", "impact": 0.1955 }
   ]
 }
+```
+
+## Sample Log Request
+
+```bash
+curl -X POST http://localhost:8000/predict-log \
+  -H "Content-Type: application/json" \
+  -d '{"log_text":"author_id: 7\nbranch: hotfix/payment-timeout\nlanguage: Java\ncommit_time: 2026-05-10T03:12:00+00:00\ncommit message length: 8\nfiles changed: 18\nlines added: 450\nlines deleted: 10\n[ERROR] Build failure"}'
 ```
 
 ## End-To-End Run
