@@ -15,14 +15,25 @@ if str(BASE_DIR) not in sys.path:
 from src.preprocess import preprocess_data
 
 
+def _positive_class_shap_values(shap_values):
+    if isinstance(shap_values, list):
+        return np.asarray(shap_values[1])
+
+    values = np.asarray(shap_values)
+    if values.ndim == 3:
+        if values.shape[-1] == 2:
+            return values[:, :, 1]
+        if values.shape[0] == 2:
+            return values[1]
+    return values
+
+
 def generate_shap_plots(model, X_test, output_dir):
     output_dir.mkdir(parents=True, exist_ok=True)
 
     explainer = shap.TreeExplainer(model)
     shap_values = explainer.shap_values(X_test)
-    if isinstance(shap_values, list):
-        shap_values = shap_values[1]
-    shap_values = np.asarray(shap_values)
+    shap_values = _positive_class_shap_values(shap_values)
 
     summary_path = output_dir / "shap_summary.png"
     shap.summary_plot(shap_values, X_test, show=False)

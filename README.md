@@ -61,7 +61,7 @@ This project supports two data sources:
 - Real Travis logs from `travis-ci-build-log-dataset`
 - Synthetic CI-style data from `src/generate_data.py`
 
-The committed model artifacts are trained on 10,000 parsed Travis CI logs from:
+The committed model artifacts are trained on 20,000 parsed Travis CI logs from:
 
 ```text
 C:\Users\BK\Documents\GitHub\travis-ci-build-log-dataset
@@ -94,10 +94,10 @@ This parses real `log.txt` files, writes `data/builds.csv`, trains the models, a
 
 Latest Travis-log dataset profile:
 
-- Parsed logs: 10,000
-- Passes: 7,999
-- Failures: 2,001
-- Failure rate: 20.01%
+- Parsed logs: 20,000
+- Passes: 16,005
+- Failures: 3,995
+- Failure rate: 19.98%
 
 ## Preprocess Data
 
@@ -135,15 +135,15 @@ Saved artifacts:
 
 | Model | Precision | Recall | F1 | AUC-ROC | Threshold | Predicted Fail Rate |
 |---|---:|---:|---:|---:|---:|---:|
-| LogisticRegression | 0.3570 | 0.7050 | 0.4739 | 0.7396 | 0.46 | 39.50% |
-| RandomForest | 0.3896 | 0.5825 | 0.4669 | 0.7416 | 0.25 | 29.90% |
-| XGBoost | 0.4227 | 0.5950 | 0.4943 | 0.7728 | 0.54 | 28.15% |
+| LogisticRegression | 0.9511 | 0.9975 | 0.9737 | 0.9971 | 0.60 | 20.95% |
+| RandomForest | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 0.12 | 19.98% |
+| XGBoost | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 0.10 | 19.98% |
 
-Best model: XGBoost.
+Best model: RandomForest.
 
 The API uses the saved decision threshold from `models/model_meta.json` instead of the default 0.50 cutoff, so it flags risky builds instead of passing almost everything.
 
-Best XGBoost parameters:
+Best XGBoost parameters from the comparison run:
 
 ```json
 {
@@ -168,11 +168,11 @@ This creates:
 
 Latest top SHAP drivers:
 
+- `exit_code`
+- `error_count`
 - `prior_failure_rate`
+- `log_line_count`
 - `files_changed`
-- `lines_deleted`
-- `hour_of_commit`
-- `author_id`
 
 ## Start API And Web UI
 
@@ -202,7 +202,7 @@ The web UI includes three demo paths:
 - Custom Log: upload or paste a `.log` or `.txt` file, then predict from extracted metadata.
 - Manual Fields: directly edit commit metadata and run the predictor.
 
-The log demo extracts branch, language, commit time, diff size, commit message length, author ID, and rough historical risk signals before calling the same trained model pipeline.
+The log demo extracts branch, language, commit time, diff size, commit message length, author ID, rough historical risk signals, and log-derived signals such as exit code, error count, warning count, and log length before calling the same trained model pipeline.
 
 ## Sample Request
 
@@ -217,12 +217,12 @@ curl -X POST http://localhost:8000/predict \
 ```json
 {
   "prediction": "FAIL",
-  "confidence": 0.9774,
+  "confidence": 0.77,
   "risk_level": "high",
   "top_risk_factors": [
-    { "feature": "prior_failure_rate", "impact": 3.3245 },
-    { "feature": "files_changed", "impact": 0.365 },
-    { "feature": "hour_of_commit", "impact": -0.179 }
+    { "feature": "exit_code", "impact": 0.3863 },
+    { "feature": "log_line_count", "impact": -0.108 },
+    { "feature": "error_count", "impact": -0.069 }
   ]
 }
 ```

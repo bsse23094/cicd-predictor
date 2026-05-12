@@ -22,6 +22,19 @@ BASE_DIR = Path(__file__).parent.parent
 app_state = {}
 
 
+def _positive_class_shap_values(shap_values):
+    if isinstance(shap_values, list):
+        return np.asarray(shap_values[1])
+
+    values = np.asarray(shap_values)
+    if values.ndim == 3:
+        if values.shape[-1] == 2:
+            return values[:, :, 1]
+        if values.shape[0] == 2:
+            return values[1]
+    return values
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     models_dir = BASE_DIR / "models"
@@ -62,8 +75,9 @@ def model_info():
     return app_state.get("model_meta", {})
 
 
-def _predict_commit(commit: BuildCommit):
-    df = pd.DataFrame([commit.model_dump()])
+def _predict_commit(commit):
+    record = commit.model_dump() if isinstance(commit, BuildCommit) else commit
+    df = pd.DataFrame([record])
     X_input, _, _ = preprocess_data(df, fit_scaler=False, scaler=app_state["scaler"])
     X_input = X_input.reindex(columns=app_state["feature_names"], fill_value=0)
 
@@ -86,9 +100,7 @@ def _predict_commit(commit: BuildCommit):
         risk_level = "low"
 
     shap_values = app_state["explainer"].shap_values(X_input)
-    if isinstance(shap_values, list):
-        shap_values = shap_values[1]
-    shap_row = np.asarray(shap_values)[0]
+    shap_row = _positive_class_shap_values(shap_values)[0]
     top_indices = np.argsort(np.abs(shap_row))[::-1][:3]
     top_risk_factors = [
         {"feature": app_state["feature_names"][idx], "impact": round(float(shap_row[idx]), 4)}
@@ -167,6 +179,8 @@ def parse_log_to_commit(log_text):
     line_count = max(1, len(text.splitlines()))
     error_hits = len(re.findall(r"\b(error|failed|failure|exception|traceback)\b", text, re.IGNORECASE))
     warning_hits = len(re.findall(r"\b(warn|warning)\b", text, re.IGNORECASE))
+    exit_match = re.search(r"exited with\s+(\d+)", text, flags=re.IGNORECASE)
+    exit_code = int(exit_match.group(1)) if exit_match else int(error_hits > 0)
 
     files_changed = _extract_int(
         [r"files changed[:=]\s*(\d+)", r"changed files[:=]\s*(\d+)", r"(\d+)\s+files?\s+changed"],
@@ -195,21 +209,25 @@ def parse_log_to_commit(log_text):
         minimum=1,
     )
     author_id = _extract_int([r"author[_ -]?id[:=]\s*(\d+)"], text, default=42, minimum=1, maximum=500)
-    prior_failure_rate = min(1.0, max(0.0, 0.18 + error_hits * 0.035 + warning_hits * 0.01))
+    prior_failure_rate = min(1.0, max(0.0, 0.18 + error_hits * 0.035 + warning_hits * 0.01 + (0.25 if exit_code else 0)))
     hour_of_commit, day_of_week = _extract_timestamp_parts(text)
 
-    return BuildCommit(
-        author_id=author_id,
-        files_changed=files_changed,
-        lines_added=lines_added,
-        lines_deleted=lines_deleted,
-        commit_msg_length=commit_msg_length,
-        hour_of_commit=hour_of_commit,
-        day_of_week=day_of_week,
-        branch=_extract_branch(text),
-        language=_extract_language(text),
-        prior_failure_rate=round(prior_failure_rate, 2),
-    )
+    return {
+        "author_id": author_id,
+        "files_changed": files_changed,
+        "lines_added": lines_added,
+        "lines_deleted": lines_deleted,
+        "commit_msg_length": commit_msg_length,
+        "hour_of_commit": hour_of_commit,
+        "day_of_week": day_of_week,
+        "branch": _extract_branch(text),
+        "language": _extract_language(text),
+        "prior_failure_rate": round(prior_failure_rate, 2),
+        "error_count": error_hits,
+        "warning_count": warning_hits,
+        "log_line_count": line_count,
+        "exit_code": exit_code,
+    }
 
 
 @app.post("/predict", response_model=PredictionResult)
@@ -221,7 +239,7 @@ def predict(commit: BuildCommit):
 def predict_log(payload: LogPredictionRequest):
     commit = parse_log_to_commit(payload.log_text)
     prediction = _predict_commit(commit)
-    return {"features": commit.model_dump(), "prediction": prediction.model_dump()}
+    return {"features": commit, "prediction": prediction.model_dump()}
 
 
 @app.get("/")

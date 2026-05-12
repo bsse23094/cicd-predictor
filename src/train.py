@@ -9,7 +9,7 @@ import optuna
 import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import f1_score, precision_score, recall_score, roc_auc_score
+from sklearn.metrics import f1_score, fbeta_score, precision_score, recall_score, roc_auc_score
 from sklearn.model_selection import train_test_split
 from xgboost import XGBClassifier
 
@@ -57,16 +57,26 @@ def load_or_generate_data(data_dir, data_source="auto", logs_dir=None, max_rows=
     return pd.read_csv(csv_path)
 
 
-def find_best_threshold(y_true, y_proba):
-    best = {"threshold": 0.5, "f1_score": -1.0, "precision": 0.0, "recall": 0.0}
-    for threshold in [value / 100 for value in range(15, 76)]:
+def find_best_threshold(y_true, y_proba, beta=2.0, min_precision=0.25):
+    best = {
+        "threshold": 0.5,
+        "fbeta_score": -1.0,
+        "f1_score": 0.0,
+        "precision": 0.0,
+        "recall": 0.0,
+    }
+    for threshold in [value / 100 for value in range(10, 81)]:
         y_pred = (y_proba >= threshold).astype(int)
-        f1 = f1_score(y_true, y_pred, zero_division=0)
         precision = precision_score(y_true, y_pred, zero_division=0)
+        if precision < min_precision:
+            continue
+        fbeta = fbeta_score(y_true, y_pred, beta=beta, zero_division=0)
+        f1 = f1_score(y_true, y_pred, zero_division=0)
         recall = recall_score(y_true, y_pred, zero_division=0)
-        if f1 > best["f1_score"]:
+        if fbeta > best["fbeta_score"]:
             best = {
                 "threshold": threshold,
+                "fbeta_score": fbeta,
                 "f1_score": f1,
                 "precision": precision,
                 "recall": recall,
@@ -81,6 +91,7 @@ def _compute_metrics(model, X_test, y_test, threshold=0.5):
         "precision": precision_score(y_test, y_pred, zero_division=0),
         "recall": recall_score(y_test, y_pred, zero_division=0),
         "f1_score": f1_score(y_test, y_pred, zero_division=0),
+        "f2_score": fbeta_score(y_test, y_pred, beta=2.0, zero_division=0),
         "auc_roc": roc_auc_score(y_test, y_proba),
         "threshold": threshold,
         "predicted_fail_rate": float(y_pred.mean()),
@@ -108,6 +119,7 @@ def train_baseline_models(X_train, X_test, y_train, y_test):
         results[name] = {"model": model, "metrics": metrics}
         print(
             f"{name}: F1={metrics['f1_score']:.4f}, AUC-ROC={metrics['auc_roc']:.4f}, "
+            f"recall={metrics['recall']:.4f}, "
             f"threshold={metrics['threshold']:.2f}, predicted_fail_rate={metrics['predicted_fail_rate']:.2%}"
         )
 
@@ -164,6 +176,7 @@ def tune_xgboost(X_train, X_test, y_train, y_test, scale_pos_weight, n_trials=50
     metrics = _compute_metrics(model, X_test, y_test, threshold=threshold_result["threshold"])
     print(
         f"XGBoost: F1={metrics['f1_score']:.4f}, AUC-ROC={metrics['auc_roc']:.4f}, "
+        f"recall={metrics['recall']:.4f}, "
         f"threshold={metrics['threshold']:.2f}, predicted_fail_rate={metrics['predicted_fail_rate']:.2%}"
     )
     return {"model": model, "metrics": metrics, "best_params": study.best_params}
@@ -253,6 +266,7 @@ def main():
         "data_source": args.data_source,
         "training_date": datetime.now(timezone.utc).isoformat(),
         "f1_score": metrics["f1_score"],
+        "f2_score": metrics["f2_score"],
         "auc_roc": metrics["auc_roc"],
         "precision": metrics["precision"],
         "recall": metrics["recall"],
