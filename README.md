@@ -46,6 +46,8 @@ cicd-predictor/
 
 ## Setup
 
+Tested with Python 3.12.
+
 ```bash
 pip install -r requirements.txt
 ```
