@@ -1,6 +1,6 @@
 # CI/CD Build Failure Predictor
 
-A complete machine learning pipeline that predicts whether a CI/CD build will fail from commit metadata, serves predictions through FastAPI, and explains model decisions with SHAP.
+A machine learning pipeline for CI/CD build-log classification and risk analysis, served through FastAPI with SHAP explanations. The current artifacts use completed-build log signals as well as commit metadata; they are not a validated pre-build risk predictor.
 
 ## What Is Included
 
@@ -131,7 +131,13 @@ Saved artifacts:
 - `models/model_meta.json`
 - `models/model_comparison.csv`
 
-## Latest Model Results
+## Historical Model Results (completed-build classification)
+
+### Evaluation limitations
+
+The historical scores below are not evidence of predictive accuracy before a build runs. The ingestion code derives both the target (`result`) and `exit_code` from the same terminal build status, and preprocessing retains `exit_code` as a feature. That is direct target leakage. Error counts and log length also use information unavailable before a build finishes. In addition, preprocessing is fitted before the train/test split, and the reported test split is used for threshold selection and XGBoost tuning.
+
+A valid pre-build evaluation would exclude post-build signals, fit preprocessing only on the training partition, use a chronological or repository-held-out split with a separate validation set for tuning, and report results on an untouched test partition. The current artifacts and figures are retained as a historical baseline; this evaluation has not yet been rerun.
 
 | Model | Precision | Recall | F1 | AUC-ROC | Threshold | Predicted Fail Rate |
 |---|---:|---:|---:|---:|---:|---:|
