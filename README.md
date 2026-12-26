@@ -61,10 +61,10 @@ This project supports two data sources:
 - Real Travis logs from `travis-ci-build-log-dataset`
 - Synthetic CI-style data from `src/generate_data.py`
 
-The committed model artifacts are trained on 20,000 parsed Travis CI logs from:
+The committed model artifacts were trained on 20,000 parsed Travis CI logs from the external dataset. Replace the example directory below with the path to your own local copy:
 
 ```text
-C:\Users\BK\Documents\GitHub\travis-ci-build-log-dataset
+/path/to/travis-ci-build-log-dataset
 ```
 
 ## Generate Synthetic Data
@@ -85,7 +85,7 @@ Synthetic dataset profile:
 ## Build Dataset From Travis Logs
 
 ```bash
-python src/train.py
+python src/train.py --data-source travis --logs-dir "/path/to/travis-ci-build-log-dataset" --max-rows 20000
 ```
 
 `train.py` defaults to `--data-source auto`, which uses the local Travis log repository when it exists and falls back to synthetic data otherwise.
@@ -238,11 +238,11 @@ curl -X POST http://localhost:8000/predict-log \
 ## End-To-End Run
 
 ```bash
-python src/train.py --data-source travis --logs-dir "C:\Users\BK\Documents\GitHub\travis-ci-build-log-dataset"
+python src/train.py --data-source travis --logs-dir "/path/to/travis-ci-build-log-dataset" --max-rows 20000
 python src/evaluate.py
 uvicorn api.main:app --reload
 ```
 
 ## Notes
 
-The current committed model is trained on parsed Travis CI logs. Synthetic generation is still available for reproducible demos or when the external Travis log repository is not present.
+The committed model reflects the historical 20,000-log dataset. The explicit Travis-data command above avoids silently falling back to synthetic data. Synthetic generation is still available for reproducible demos.
